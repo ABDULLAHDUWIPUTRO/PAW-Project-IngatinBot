@@ -8,7 +8,7 @@ module.exports = {
   maxRetry: 1,               // percobaan ulang per model saat server Gemini sibuk (5xx)
   retryDelayMs: Number(process.env.GEMINI_RETRY_DELAY_MS) || 1500,
   temperature: 0.3,          // rendah supaya jawaban konsisten dan tidak mengarang
-  maxOutputTokens: 600,
+  maxOutputTokens: 2048,
   maxMessageLength: 500,     // batas panjang pesan pengguna
 
   // Balasan tetap ketika backend mendeteksi percobaan prompt injection
