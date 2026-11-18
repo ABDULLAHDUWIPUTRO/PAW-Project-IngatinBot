@@ -24,6 +24,10 @@ function getClient() {
 
 const rupiah = (n) => (n === 0 ? 'Gratis' : `Rp${n.toLocaleString('id-ID')}`);
 
+const infoPengingat = (a) => (a.chatId
+  ? `pengingat Telegram ${a.pengingatMenit === 0 ? 'tepat waktu' : `${a.pengingatMenit} menit sebelumnya`}${a.pengingatTerkirim ? ' (sudah terkirim)' : ''}`
+  : 'tanpa pengingat Telegram');
+
 // Mengambil data terbaru dari database sebagai sumber context AI
 async function buatContext() {
   const [produk, aktivitas] = await Promise.all([produkModel.getAll(), aktivitasModel.getAll()]);
@@ -34,7 +38,7 @@ async function buatContext() {
     : '(belum ada paket)';
 
   const barisAktivitas = aktivitas.length
-    ? aktivitas.map((a, i) => `${i + 1}. ${a.judul} | ${a.tanggal} ${a.jam} WIB | ${a.selesai ? 'sudah selesai' : 'belum selesai'}`).join('\n')
+    ? aktivitas.map((a, i) => `${i + 1}. ${a.judul} | ${a.tanggal} ${a.jam} WIB | ${a.selesai ? 'sudah selesai' : 'belum selesai'} | ${infoPengingat(a)}`).join('\n')
     : '(belum ada aktivitas)';
 
   return `DATA APLIKASI (sumber kebenaran, diambil dari database)
