@@ -17,6 +17,8 @@ function validasiProduk(body = {}) {
   return { data: { nama, kategori, deskripsi, harga } };
 }
 
+const PILIHAN_MENIT = [0, 5, 10, 15, 30, 60];
+
 function validasiAktivitas(body = {}) {
   const judul = String(body.judul || '').trim();
   const tanggal = String(body.tanggal || '');
@@ -28,6 +30,21 @@ function validasiAktivitas(body = {}) {
 
   const data = { judul, tanggal, jam };
   if (body.selesai !== undefined) data.selesai = Boolean(body.selesai);
+
+  // Pengaturan pengingat Telegram (opsional)
+  if (body.pengingatMenit !== undefined && body.pengingatMenit !== '') {
+    const menit = Number(body.pengingatMenit);
+    if (!PILIHAN_MENIT.includes(menit)) {
+      return { error: `pengingatMenit harus salah satu dari ${PILIHAN_MENIT.join(', ')}` };
+    }
+    data.pengingatMenit = menit;
+  }
+  if (body.chatId !== undefined) {
+    const chatId = String(body.chatId || '').trim();
+    if (chatId && !/^-?\d{1,20}$/.test(chatId)) return { error: 'chatId tidak valid' };
+    data.chatId = chatId || null;
+  }
+
   return { data };
 }
 

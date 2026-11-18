@@ -28,4 +28,14 @@ function sudahLewat(tanggal, jam) {
   return `${tanggal} ${jam}` < `${sekarang.tanggal} ${sekarang.jam}`;
 }
 
-module.exports = { formatTimestamp, formatTanggal, sekarangWIB, sudahLewat };
+// Mengubah tanggal (YYYY-MM-DD) dan jam (HH:MM) WIB menjadi objek Date
+function jadwalKeDate(tanggal, jam) {
+  return new Date(`${tanggal}T${jam}:00+07:00`);
+}
+
+// Waktu pengingat = jadwal dikurangi N menit
+function hitungIngatkanPada(tanggal, jam, menit) {
+  return new Date(jadwalKeDate(tanggal, jam).getTime() - menit * 60000);
+}
+
+module.exports = { formatTimestamp, formatTanggal, sekarangWIB, sudahLewat, jadwalKeDate, hitungIngatkanPada };
