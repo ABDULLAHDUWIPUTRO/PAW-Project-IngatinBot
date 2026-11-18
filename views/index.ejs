@@ -11,7 +11,10 @@
     <div class="max-w-5xl mx-auto px-4 py-8">
       <h1 class="text-3xl font-bold"><%= appName %></h1>
       <p class="mt-1 text-indigo-100">Catat aktivitas di web, pengingat dikirim lewat notifikasi Telegram.</p>
-      <span id="status-badge" class="inline-block mt-4 text-xs px-3 py-1 rounded-full bg-indigo-500">Memeriksa status server...</span>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <span id="status-badge" class="inline-block text-xs px-3 py-1 rounded-full bg-indigo-500">Memeriksa status server...</span>
+        <span id="telegram-badge" class="inline-block text-xs px-3 py-1 rounded-full bg-indigo-500">Memeriksa Telegram...</span>
+      </div>
     </div>
   </header>
 
@@ -44,6 +47,33 @@
               <input id="jam" type="time" class="w-full border rounded-lg px-3 py-2">
             </div>
           </div>
+
+          <!-- Pengaturan notifikasi Telegram -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium mb-1" for="menit">Ingatkan</label>
+              <select id="menit" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="0">Tepat waktu</option>
+                <option value="5">5 menit sebelum</option>
+                <option value="10">10 menit sebelum</option>
+                <option value="15" selected>15 menit sebelum</option>
+                <option value="30">30 menit sebelum</option>
+                <option value="60">1 jam sebelum</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1" for="chat">Kirim ke Telegram</label>
+              <select id="chat" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="">Tanpa pengingat</option>
+              </select>
+            </div>
+          </div>
+          <p id="telegram-info" class="text-xs text-slate-500"></p>
+          <div class="flex gap-4">
+            <button id="btn-muat-akun" type="button" class="text-xs text-indigo-600 hover:underline">Muat ulang akun</button>
+            <button id="btn-tes" type="button" class="hidden text-xs text-indigo-600 hover:underline">Kirim pesan tes</button>
+          </div>
+
           <p id="form-pesan" class="text-sm hidden"></p>
           <div class="flex gap-2">
             <button id="btn-simpan" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg py-2">Simpan Aktivitas</button>
@@ -85,7 +115,7 @@
   </main>
 
   <footer class="text-center text-sm text-slate-500 py-6">
-    PAW Week 9 &middot; Abdullah Duwiputro &middot; 20240140194
+    PAW Project IngatinBot &middot; Abdullah Duwiputro &middot; 20240140194
   </footer>
 
   <script>
@@ -95,6 +125,8 @@
 
     let dataAktivitas = [];   // salinan data dari database (hasil GET /api/aktivitas)
     let idEdit = null;        // null = mode tambah, angka = mode ubah
+    let infoBot = { aktif: false, username: null, link: null };
+    let penggunaTelegram = [];
 
     function tampilPesan(teks, error = false) {
       const p = $('form-pesan');
@@ -124,6 +156,38 @@
       }
     }
 
+    // ===== Telegram =====
+    const namaAkun = (chatId) => {
+      const u = penggunaTelegram.find((x) => x.chatId === chatId);
+      return u ? (u.nama || u.username || u.chatId) : chatId;
+    };
+
+    function tampilTelegram() {
+      const badge = $('telegram-badge');
+      badge.className = 'inline-block text-xs px-3 py-1 rounded-full ' + (infoBot.aktif ? 'bg-emerald-500' : 'bg-slate-500');
+      badge.textContent = infoBot.aktif ? `Telegram: @${infoBot.username} aktif` : 'Telegram: belum aktif';
+
+      const pilih = $('chat');
+      const nilai = pilih.value;
+      pilih.innerHTML = '<option value="">Tanpa pengingat</option>' +
+        penggunaTelegram.map((u) => `<option value="${esc(u.chatId)}">${esc(u.nama || u.username || u.chatId)}</option>`).join('');
+      pilih.value = nilai;
+
+      let info = 'Pengingat dikirim ke akun yang dipilih lewat bot Telegram.';
+      if (!infoBot.aktif) info = 'Bot Telegram belum aktif (isi TELEGRAM_BOT_TOKEN di .env lalu restart server).';
+      else if (penggunaTelegram.length === 0) info = `Belum ada akun terhubung. Buka ${infoBot.link}, kirim /start, lalu klik "Muat ulang akun".`;
+      $('telegram-info').textContent = info;
+      $('btn-tes').classList.toggle('hidden', !pilih.value);
+    }
+
+    async function muatTelegram() {
+      try {
+        infoBot = await kirim('GET', '/api/telegram/status');
+        penggunaTelegram = await kirim('GET', '/api/telegram/pengguna');
+      } catch { /* tetap pakai data terakhir */ }
+      tampilTelegram();
+    }
+
     async function muatProduk() {
       const el = $('produk-list');
       try {
@@ -140,6 +204,12 @@
       }
     }
 
+    function infoPengingat(a) {
+      if (!a.chatId) return 'Tanpa pengingat Telegram';
+      const waktu = a.pengingatMenit === 0 ? 'tepat waktu' : `${a.pengingatMenit} menit sebelumnya`;
+      return `🔔 ${esc(waktu)} → ${esc(namaAkun(a.chatId))}${a.pengingatTerkirim ? ' · terkirim ✔' : ''}`;
+    }
+
     async function muatAktivitas() {
       const el = $('aktivitas-list');
       try {
@@ -152,6 +222,7 @@
               <div class="flex-1">
                 <p class="font-medium ${a.selesai ? 'line-through text-slate-400' : ''}">${esc(a.judul)}</p>
                 <p class="text-sm text-slate-500">${esc(a.tanggal)} &middot; ${esc(a.jam)} WIB</p>
+                <p class="text-xs text-slate-500 mt-0.5">${infoPengingat(a)}</p>
               </div>
               <button class="btn-edit text-sm text-indigo-600 hover:underline" data-id="${a.id}">Edit</button>
               <button class="btn-hapus text-sm text-red-600 hover:underline" data-id="${a.id}">Hapus</button>
@@ -166,6 +237,9 @@
       $('judul').value = '';
       $('tanggal').value = '';
       $('jam').value = '';
+      $('menit').value = '15';
+      $('chat').value = '';
+      $('btn-tes').classList.add('hidden');
       $('form-judul').textContent = 'Tambah Aktivitas';
       $('btn-simpan').textContent = 'Simpan Aktivitas';
       $('btn-batal').classList.add('hidden');
@@ -173,7 +247,13 @@
 
     // CREATE dan UPDATE
     $('btn-simpan').addEventListener('click', async () => {
-      const body = { judul: $('judul').value, tanggal: $('tanggal').value, jam: $('jam').value };
+      const body = {
+        judul: $('judul').value,
+        tanggal: $('tanggal').value,
+        jam: $('jam').value,
+        pengingatMenit: Number($('menit').value),
+        chatId: $('chat').value
+      };
       try {
         if (idEdit) {
           const lama = dataAktivitas.find((a) => a.id === idEdit);
@@ -195,6 +275,19 @@
       $('form-pesan').className = 'hidden';
     });
 
+    $('btn-muat-akun').addEventListener('click', muatTelegram);
+    $('chat').addEventListener('change', () => $('btn-tes').classList.toggle('hidden', !$('chat').value));
+
+    // Pesan tes ke akun Telegram yang dipilih
+    $('btn-tes').addEventListener('click', async () => {
+      try {
+        const data = await kirim('POST', '/api/telegram/tes', { chatId: $('chat').value });
+        tampilPesan(data.message);
+      } catch (err) {
+        tampilPesan(err.message, true);
+      }
+    });
+
     // Edit dan Hapus (event delegation pada daftar)
     $('aktivitas-list').addEventListener('click', async (e) => {
       const id = Number(e.target.dataset.id);
@@ -206,6 +299,9 @@
         $('judul').value = a.judul;
         $('tanggal').value = a.tanggal;
         $('jam').value = a.jam;
+        $('menit').value = String(a.pengingatMenit);
+        $('chat').value = a.chatId || '';
+        $('btn-tes').classList.toggle('hidden', !$('chat').value);
         $('form-judul').textContent = 'Ubah Aktivitas';
         $('btn-simpan').textContent = 'Simpan Perubahan';
         $('btn-batal').classList.remove('hidden');
@@ -232,7 +328,8 @@
       const a = dataAktivitas.find((x) => x.id === Number(e.target.dataset.id));
       try {
         await kirim('PUT', `/api/aktivitas/${a.id}`, {
-          judul: a.judul, tanggal: a.tanggal, jam: a.jam, selesai: e.target.checked
+          judul: a.judul, tanggal: a.tanggal, jam: a.jam,
+          pengingatMenit: a.pengingatMenit, chatId: a.chatId, selesai: e.target.checked
         });
       } catch (err) {
         tampilPesan(err.message, true);
@@ -307,7 +404,8 @@
 
     muatStatus();
     muatProduk();
-    muatAktivitas();
+    muatTelegram().then(muatAktivitas);       // akun Telegram dimuat dulu agar nama tampil di daftar
+    setInterval(muatAktivitas, 30000);        // status "terkirim" ikut diperbarui otomatis
   </script>
 </body>
 </html>
