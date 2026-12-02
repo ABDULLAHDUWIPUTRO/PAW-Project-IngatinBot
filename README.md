@@ -29,3 +29,22 @@ Buka http://localhost:5173. Tabel dan data awal dibuat otomatis saat server pert
 
 ## Struktur
 `config/` konfigurasi dan koneksi database · `models/` model Sequelize · `middlewares/` logger dan error handler · `controllers/` logika request · `routes/` endpoint · `views/` template EJS · `utils/` validator, seeder, dan fungsi bantu
+
+
+# Dokumentasi Hasil Pengujian — PAW-Project-IngatinBot (Week 11)
+
+## Ringkasan Pengujian
+- **Unit Testing (`npm run test:unit`)**: Seluruh unit test berjalan dan lulus.
+- **Integration Testing (`npm run test:integration`)**: Seluruh integration test endpoint API berjalan dan lulus.
+- **Code Coverage (`npm run test:coverage`)**: Statements & Lines mencapai **97.66%** (24 test files / 94 tests lulus).
+
+---
+
+## Screenshot 1 — Unit Testing
+![Unit Testing](./unit-test.png)
+
+## Screenshot 2 — Integration Testing
+![Integration Testing](./integration-test.png)
+
+## Screenshot 3 — Code Coverage
+![Code Coverage](./coverage-report.png)
