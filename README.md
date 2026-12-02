@@ -41,10 +41,12 @@ Buka http://localhost:5173. Tabel dan data awal dibuat otomatis saat server pert
 ---
 
 ## Screenshot 1 — Unit Testing
-![Unit Testing](./unit-test.png)
+<img width="1917" height="1077" alt="image" src="https://github.com/user-attachments/assets/dd6d84ec-bcae-4cba-80df-be5a8c184ce2" />
+
 
 ## Screenshot 2 — Integration Testing
-![Integration Testing](./integration-test.png)
+<img width="1261" height="878" alt="image" src="https://github.com/user-attachments/assets/ca77ec4a-11ff-4b56-9b03-9f27c50c2160" />
+
 
 ## Screenshot 3 — Code Coverage
-![Code Coverage](./coverage-report.png)
+<img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/02425fba-feed-402d-8308-50d834480b88" />
