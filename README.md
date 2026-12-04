@@ -50,3 +50,59 @@ Buka http://localhost:5173. Tabel dan data awal dibuat otomatis saat server pert
 
 ## Screenshot 3 — Code Coverage
 <img width="1917" height="1078" alt="image" src="https://github.com/user-attachments/assets/02425fba-feed-402d-8308-50d834480b88" />
+
+
+---
+
+# Dokumentasi Pengujian Keamanan — PAW-Project-IngatinBot (Week 12)
+
+## Ringkasan Progres
+| Langkah | Topik | Status |
+|---|---|---|
+| 1 | Validasi Input Server-Side | Selesai diuji |
+| 2 | Sanitasi Input | Belum |
+| 3 | HTML Escaping | Belum |
+| 4 | SQL Injection | Belum |
+| 5 | XSS | Belum |
+
+> Catatan: kerentanan yang ditemukan didokumentasikan lebih dulu lewat screenshot. Perbaikan dilakukan setelah seluruh pengujian selesai.
+
+---
+
+## Langkah 1 — Validasi Input Server-Side
+
+**Cara pengujian:** request dikirim langsung ke API lewat konsol browser (`fetch`) agar validasi di sisi frontend terlewati, sehingga yang diuji adalah validasi backend.
+
+### Hasil Pengujian
+| No | Skenario | Input | Status | Hasil |
+|---|---|---|---|---|
+| 1 | Angka tidak valid | `harga: "abc"` | 400 | Aman, ditolak |
+| 2 | Field wajib kosong | `judul: ""` | 400 | Aman, ditolak |
+| 3 | Body kosong | `{}` | 400 | Aman, ditolak |
+| 4 | Tipe data salah | `judul: {a:1}` | 201 | **Rentan** — tersimpan sebagai `[object Object]` |
+| 5 | Teks sangat panjang | `judul` 5000 karakter | 500 | **Rentan** — tidak ada validasi panjang |
+| 6 | Tanggal tidak ada di kalender | `2027-02-31` | 500 | **Rentan** — lolos validasi backend, error database bocor |
+
+### Screenshot
+**1. Angka tidak valid (harga "abc")**
+![Skenario 1](tugas/screenshots/01-validasi-1.png)
+
+**2. Judul kosong**
+![Skenario 2](tugas/screenshots/01-validasi-2.png)
+
+**3. Body kosong**
+![Skenario 3](tugas/screenshots/01-validasi-3.png)
+
+**4. Tipe data salah (judul berupa objek)**
+![Skenario 4](tugas/screenshots/01-validasi-4.png)
+
+**5. Teks sangat panjang (5000 karakter)**
+![Skenario 5](tugas/screenshots/01-validasi-5.png)
+
+**6. Tanggal tidak ada di kalender (2027-02-31)**
+![Skenario 6](tugas/screenshots/01-validasi-6.png)
+
+### Analisis
+Validasi backend saat ini hanya memeriksa field wajib, format dengan regex, dan angka. Tipe data, panjang teks, dan keberadaan tanggal di kalender belum divalidasi. Akibatnya input tidak valid sampai ke database dan menghasilkan data sampah (status 201) atau error internal (status 500) yang seharusnya berupa penolakan 400 dengan pesan yang jelas.
+
+**Rencana perbaikan:** tambah pengecekan tipe string, batas panjang field (sesuai kolom database), dan validasi tanggal/jam yang benar-benar ada.
