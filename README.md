@@ -129,19 +129,24 @@ Validasi backend saat ini hanya memeriksa field wajib, format dengan regex, dan 
 
 ### Screenshot
 **A. Spasi depan & belakang**
-![Sanitasi A]
+![Sanitasi A] <img width="1272" height="645" alt="Screenshot 2026-12-06 215021" src="https://github.com/user-attachments/assets/faa764cf-0ec6-4399-ba85-d31ee2e54b31" />
+
 
 **B. Spasi berlebih di tengah**
-![Sanitasi B]
+![Sanitasi B] <img width="1005" height="160" alt="Screenshot 2026-12-06 215058" src="https://github.com/user-attachments/assets/4cd249dd-bcb2-428f-8ccd-4ad496a2c371" />
+
 
 **C. Simbol HTML**
-![Sanitasi C]
+![Sanitasi C] <img width="1008" height="170" alt="Screenshot 2026-12-06 215122" src="https://github.com/user-attachments/assets/b37fb727-6449-4850-b668-d826cc42e679" />
+
 
 **D. Karakter kontrol**
-![Sanitasi D]
+![Sanitasi D] <img width="1018" height="228" alt="Screenshot 2026-12-06 215305" src="https://github.com/user-attachments/assets/4a468aa1-779a-49be-9752-c6f13e37d7be" />
+
 
 **Tampilan di halaman (UI)** — judul `<b>tes</b>` tampil sebagai teks biasa, bukan dieksekusi sebagai HTML.
-![Sanitasi UI]
+![Sanitasi UI] <img width="658" height="151" alt="Screenshot 2026-12-06 215232" src="https://github.com/user-attachments/assets/edad3ae9-adc2-4366-a8d3-309384f35c03" />
+
 
 ### Analisis
 Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (skenario A). Spasi berlebih di tengah, simbol HTML (`<b>`), dan karakter kontrol (tab, newline) tetap tersimpan apa adanya di database (skenario B, C, D). Di halaman, teks `<b>tes</b>` tampil sebagai teks biasa karena frontend meng-escape output dengan fungsi `esc()`, sehingga tampilan aman. Namun data mentah di database tetap berisiko jika suatu saat dirender tanpa escape (misalnya lewat `<%- %>`).
