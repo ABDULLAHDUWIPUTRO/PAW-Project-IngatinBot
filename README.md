@@ -166,13 +166,17 @@ Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (s
 
 ### Screenshot
 **Payload 1 — `<b>siapa gitu</b>`**
-![Escape 1](tugas/screenshots/03-escape-1.png)
+![Escape 1] <img width="1291" height="665" alt="Screenshot 2026-12-06 222425" src="https://github.com/user-attachments/assets/a12c0711-0460-4ab1-8fae-ce9ee766daea" />
+
 
 **Payload 2 — `<img src=x onerror=alert(1)>`, alert muncul dari `<%- %>`**
-![Escape 2](tugas/screenshots/03-escape-2.png)
+![Escape 2] <img width="1290" height="685" alt="Screenshot 2026-12-06 222505" src="https://github.com/user-attachments/assets/c65bd88c-174e-4678-bbed-a12ad9aa4187" />
+
 
 **Payload 2 — setelah alert ditutup, perbandingan kedua output**
-![Escape 3](tugas/screenshots/03-escape-3.png)
+![Escape 3] <img width="1288" height="627" alt="Screenshot 2026-12-06 222516" src="https://github.com/user-attachments/assets/1bcbb5e0-9d33-4322-bab7-142e2607873c" />
+
+
 
 ### Analisis
 - Tag `<b>` pada `<%= %>` tampil sebagai teks karena karakter `<` dan `>` diubah menjadi entitas HTML (`&lt;` dan `&gt;`), sedangkan pada `<%- %>` browser menganggapnya sebagai markup sehingga teks menjadi tebal.
