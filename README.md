@@ -226,3 +226,48 @@ Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (s
 - **Alasan aman:** aplikasi memakai Sequelize, yang mengirim input sebagai parameter (prepared statement), bukan merangkainya ke teks SQL. Input diperlakukan sebagai data, bukan bagian dari perintah SQL.
 - **Catatan:** hasil aman ini bergantung pada penggunaan ORM. Jika suatu saat ditambahkan query mentah (`sequelize.query`) yang menggabungkan input ke string SQL, celah SQL injection bisa muncul. Query mentah harus memakai parameter (`replacements` atau `bind`).
 - **Yang ditemukan di pengujian lain:** payload tersimpan mentah di database, sama seperti temuan sanitasi pada Langkah 2.
+
+
+---
+
+## Langkah 5 — XSS (Cross-Site Scripting)
+
+**Cara pengujian:** payload XSS dimasukkan ke tiga titik input aplikasi: form judul aktivitas, chat AI, dan field produk (nama, kategori, deskripsi). Hasil diamati di halaman: apakah browser menjalankan skrip atau menampilkannya sebagai teks. Selain itu dicek apakah server mengirim header `Content-Security-Policy`.
+
+### Hasil Pengujian
+| No | Titik input | Payload | Hasil | Kesimpulan |
+|---|---|---|---|---|
+| 1 | Judul aktivitas (form) | `<script>alert('XSS dari ' + document.cookie)</script>` | Tidak ada alert, tampil sebagai teks | Aman |
+| 2 | Judul aktivitas (form) | `<img src=x onerror=alert('XSS')>` | Tidak ada alert, tampil sebagai teks | Aman |
+| 3 | Chat AI (pesan pengguna) | `<script>alert('XSS dari ' + document.cookie)</script>` | Tidak ada alert, tampil sebagai teks di gelembung chat | Aman |
+| 4 | Chat AI (pesan pengguna) | `<img src=x onerror=alert('XSS')>` | Tidak ada alert, tampil sebagai teks | Aman |
+| 5 | Produk (nama, kategori, deskripsi) | `<img ... onerror>`, `<script>`, `<b>tes</b>` | Tidak ada alert, ketiganya tampil sebagai teks | Aman |
+| 6 | Response header | `Content-Security-Policy` | Header tidak ada | **Belum ada perlindungan tambahan** |
+
+### Screenshot
+**Judul aktivitas: payload `<script>`**
+![XSS 1] 
+![XSS 2] 
+
+**Judul aktivitas: payload `<img onerror>`**
+![XSS 3] 
+![XSS 4] 
+
+**Chat AI**
+![XSS 5] 
+![XSS 6] 
+
+**Field produk**
+![XSS 7] 
+![XSS 8] 
+
+**Response header (tanpa Content-Security-Policy)**
+![XSS 9] 
+
+### Analisis
+- **Aman di semua titik input yang diuji.** Data aktivitas, produk, dan akun Telegram ditampilkan lewat `innerHTML` setelah melalui fungsi `esc()` yang mengubah `& < > " '` menjadi entitas HTML. Chat AI memakai `textContent` yang tidak pernah menafsirkan HTML.
+- **Catatan chat AI:** AI menolak mengulang payload, sehingga jawaban AI tidak memuat kode HTML saat uji. Keamanan tampilan jawaban AI dibuktikan dari kode (`textContent`), bukan dari uji langsung.
+- **Data tersimpan mentah.** Payload tersimpan apa adanya di database (lihat Langkah 2). Aman selama output selalu di-escape, tetapi berisiko jika suatu saat dirender tanpa escape (misalnya `<%- %>` seperti pada halaman uji Langkah 3).
+- **Belum ada CSP.** Server tidak mengirim header `Content-Security-Policy`, sehingga tidak ada lapisan pertahanan kedua jika suatu saat `esc()` terlewat. Server juga membocorkan `X-Powered-By: Express`.
+
+**Rencana perbaikan:** pasang `helmet` (menambah CSP dan header keamanan lain serta menyembunyikan `X-Powered-By`), sanitasi input di backend, dan hapus halaman uji `/uji-escape`.
