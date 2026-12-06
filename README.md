@@ -85,56 +85,30 @@ Buka http://localhost:5173. Tabel dan data awal dibuat otomatis saat server pert
 
 ### Screenshot
 **1. Angka tidak valid (harga "abc")**
-![Skenario 1](tugas/screenshots/01-validasi-1.png)
+![Skenario 1] <img width="1060" height="367" alt="Screenshot 2026-12-04 221652" src="https://github.com/user-attachments/assets/d6bbf400-a8f4-420c-8248-bc0fd8f976ed" />
+
 
 **2. Judul kosong**
-![Skenario 2](tugas/screenshots/01-validasi-2.png)
+![Skenario 2] <img width="1058" height="170" alt="Screenshot 2026-12-04 221714" src="https://github.com/user-attachments/assets/3372f52e-0465-4018-bec7-bc4a9de16195" />
+
 
 **3. Body kosong**
-![Skenario 3](tugas/screenshots/01-validasi-3.png)
+![Skenario 3] <img width="1061" height="158" alt="Screenshot 2026-12-04 221729" src="https://github.com/user-attachments/assets/dc0e72fe-1773-43fd-aff2-2dbf28b44716" />
+
 
 **4. Tipe data salah (judul berupa objek)**
-![Skenario 4](tugas/screenshots/01-validasi-4.png)
+![Skenario 4] <img width="1111" height="168" alt="Screenshot 2026-12-04 221748" src="https://github.com/user-attachments/assets/1b47d68b-a727-4d30-bf54-ffe78987368b" />
+
 
 **5. Teks sangat panjang (5000 karakter)**
-![Skenario 5](tugas/screenshots/01-validasi-5.png)
+![Skenario 5] <img width="1065" height="181" alt="Screenshot 2026-12-04 221815" src="https://github.com/user-attachments/assets/5b21ee46-8b60-4b8f-bd03-96d47f6a4077" />
+
 
 **6. Tanggal tidak ada di kalender (2027-02-31)**
-![Skenario 6](tugas/screenshots/01-validasi-6.png)
+![Skenario 6] <img width="1067" height="157" alt="Screenshot 2026-12-04 222027" src="https://github.com/user-attachments/assets/33a6ecfc-34b4-4dda-8e5a-c422e31c94fc" />
+
 
 ### Analisis
 Validasi backend saat ini hanya memeriksa field wajib, format dengan regex, dan angka. Tipe data, panjang teks, dan keberadaan tanggal di kalender belum divalidasi. Akibatnya input tidak valid sampai ke database dan menghasilkan data sampah (status 201) atau error internal (status 500) yang seharusnya berupa penolakan 400 dengan pesan yang jelas.
 
-
----
-
-## Langkah 2 — Sanitasi Input
-
-**Cara pengujian:** judul aktivitas dikirim langsung ke `POST /api/aktivitas` lewat konsol browser, lalu nilai yang dikirim (sebelum) dibandingkan dengan nilai yang tersimpan (sesudah).
-
-### Hasil Pengujian
-| No | Skenario | Sebelum (dikirim) | Sesudah (tersimpan) | Hasil |
-|---|---|---|---|---|
-| A | Spasi depan & belakang | `"   Kiki Ramadan   "` | `"Kiki Ramadan"` | Dibersihkan (`trim`) |
-| B | Spasi berlebih di tengah | `"Kiki      Ramadan"` | `"Kiki      Ramadan"` | Tidak dirapikan |
-| C | Simbol HTML | `"<b>tes</b>"` | `"<b>tes</b>"` | Tersimpan mentah |
-| D | Karakter kontrol | `"Tes\tbaris\nbaru"` | `"Tes\tbaris\nbaru"` | Tidak dibersihkan |
-
-### Screenshot
-**A. Spasi depan & belakang**
-![Sanitasi A](tugas/screenshots/02-sanitasi-A.png)
-
-**B. Spasi berlebih di tengah**
-![Sanitasi B](tugas/screenshots/02-sanitasi-B.png)
-
-**C. Simbol HTML**
-![Sanitasi C](tugas/screenshots/02-sanitasi-C.png)
-
-**D. Karakter kontrol**
-![Sanitasi D](tugas/screenshots/02-sanitasi-D.png)
-
-**Tampilan di halaman (UI)** — judul `<b>tes</b>` tampil sebagai teks biasa, bukan dieksekusi sebagai HTML.
-![Sanitasi UI](tugas/screenshots/02-sanitasi-ui.png)
-
-### Analisis
-Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (skenario A). Spasi berlebih di tengah, simbol HTML (`<b>`), dan karakter kontrol (tab, newline) tetap tersimpan apa adanya di database (skenario B, C, D). Di halaman, teks `<b>tes</b>` tampil sebagai teks biasa karena frontend meng-escape output dengan fungsi `esc()`, sehingga tampilan aman. Namun data mentah di database tetap berisiko jika suatu saat dirender tanpa escape (misalnya lewat `<%- %>`).
+**Rencana perbaikan:** tambah pengecekan tipe string, batas panjang field (sesuai kolom database), dan validasi tanggal/jam yang benar-benar ada.
