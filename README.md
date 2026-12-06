@@ -201,19 +201,24 @@ Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (s
 
 ### Screenshot
 **1. Payload `' OR '1'='1` di parameter ID**
-![SQL 1] 
+![SQL 1] <img width="1255" height="570" alt="Screenshot 2026-12-06 234646" src="https://github.com/user-attachments/assets/f6cbd60c-22e6-40a6-97cc-81ed2bb71dd3" />
+
 
 **2. Payload `DROP TABLE` di parameter ID**
-![SQL 2]
+![SQL 2] <img width="1010" height="202" alt="Screenshot 2026-12-06 234702" src="https://github.com/user-attachments/assets/d033c446-7c6b-4960-b874-ce3b844d15fb" />
+
 
 **3. Payload `' OR '1'='1` di field judul**
-![SQL 3] 
+![SQL 3] <img width="1002" height="425" alt="Screenshot 2026-12-06 234751" src="https://github.com/user-attachments/assets/f209596b-5eb6-477d-b2c2-ac226221d254" />
+
 
 **4. Payload `DROP TABLE` di field judul**
-![SQL 4] 
+![SQL 4] <img width="1012" height="172" alt="Screenshot 2026-12-06 234808" src="https://github.com/user-attachments/assets/58dfbca2-c83e-4e7a-a25d-0488444f848e" />
+
 
 **5. Tampilan di halaman, kedua payload tampil sebagai teks biasa**
-![SQL 5] 
+![SQL 5] <img width="611" height="263" alt="Screenshot 2026-12-06 234859" src="https://github.com/user-attachments/assets/3431c5d8-3554-4c77-a040-a4a4b8097214" />
+
 
 ### Analisis
 - **Parameter `:id`:** nilai diproses oleh fungsi `parseId()` yang hanya menerima bilangan bulat positif. Payload SQL ditolak dengan status 400 sebelum mencapai database.
