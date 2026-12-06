@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Uji HTML Escaping</title>
+  <style>
+    body { font-family: sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    .box { border: 1px solid #ccc; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+    code { background: #f3f3f3; padding: 2px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Uji HTML Escaping</h1>
+  <p>Input diterima: <code><%= input %></code></p>
+
+  <div class="box">
+    <h3>1. Auto-escape — <code>&lt;%= input %&gt;</code></h3>
+    <div><%= input %></div>
+  </div>
+
+  <div class="box">
+    <h3>2. Raw HTML — <code>&lt;%- input %&gt;</code></h3>
+    <div><%- input %></div>
+  </div>
+</body>
+</html>

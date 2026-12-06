@@ -151,3 +151,31 @@ Validasi backend saat ini hanya memeriksa field wajib, format dengan regex, dan 
 ### Analisis
 Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (skenario A). Spasi berlebih di tengah, simbol HTML (`<b>`), dan karakter kontrol (tab, newline) tetap tersimpan apa adanya di database (skenario B, C, D). Di halaman, teks `<b>tes</b>` tampil sebagai teks biasa karena frontend meng-escape output dengan fungsi `esc()`, sehingga tampilan aman. Namun data mentah di database tetap berisiko jika suatu saat dirender tanpa escape (misalnya lewat `<%- %>`).
 
+
+---
+
+## Langkah 3 — HTML Escaping
+
+**Cara pengujian:** dibuat halaman uji `GET /uji-escape?input=...` (`views/uji-escape.ejs`) yang menampilkan input yang sama dengan dua cara: `<%= input %>` (auto-escape) dan `<%- input %>` (raw HTML). Halaman ini hanya aktif di luar mode production dan hanya untuk pengujian lokal.
+
+### Hasil Pengujian
+| No | Payload | `<%= input %>` (auto-escape) | `<%- input %>` (raw HTML) |
+|---|---|---|---|
+| 1 | `<b>siapa gitu</b>` | Tampil sebagai teks `<b>siapa gitu</b>` | Dirender sebagai tulisan **tebal** |
+| 2 | `<img src=x onerror=alert(1)>` | Tampil sebagai teks, tidak dijalankan | Elemen `<img>` dibuat dan `onerror` menjalankan `alert(1)` |
+
+### Screenshot
+**Payload 1 — `<b>siapa gitu</b>`**
+![Escape 1](tugas/screenshots/03-escape-1.png)
+
+**Payload 2 — `<img src=x onerror=alert(1)>`, alert muncul dari `<%- %>`**
+![Escape 2](tugas/screenshots/03-escape-2.png)
+
+**Payload 2 — setelah alert ditutup, perbandingan kedua output**
+![Escape 3](tugas/screenshots/03-escape-3.png)
+
+### Analisis
+- Tag `<b>` pada `<%= %>` tampil sebagai teks karena karakter `<` dan `>` diubah menjadi entitas HTML (`&lt;` dan `&gt;`), sedangkan pada `<%- %>` browser menganggapnya sebagai markup sehingga teks menjadi tebal.
+- Elemen gambar dengan `onerror` hanya dieksekusi pada `<%- %>`: gambar `x` gagal dimuat lalu `alert(1)` dijalankan. Pada `<%= %>` payload yang sama hanya menjadi teks biasa.
+- Perbedaan utamanya: `<%= %>` meng-escape output secara otomatis, sedangkan `<%- %>` menampilkan input mentah tanpa escape. Menampilkan input pengguna dengan `<%- %>` membuka celah XSS.
+- Pada halaman utama project (`index.ejs`), data aktivitas dirender di frontend memakai fungsi `esc()`, dan pada pengujian sebelumnya judul `<b>tes</b>` tampil sebagai teks. Jadi halaman utama aman, sedangkan halaman uji yang memakai `<%- %>` sengaja dibuat rentan sebagai pembanding.
