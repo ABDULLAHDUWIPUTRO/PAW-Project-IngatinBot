@@ -183,3 +183,41 @@ Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (s
 - Elemen gambar dengan `onerror` hanya dieksekusi pada `<%- %>`: gambar `x` gagal dimuat lalu `alert(1)` dijalankan. Pada `<%= %>` payload yang sama hanya menjadi teks biasa.
 - Perbedaan utamanya: `<%= %>` meng-escape output secara otomatis, sedangkan `<%- %>` menampilkan input mentah tanpa escape. Menampilkan input pengguna dengan `<%- %>` membuka celah XSS.
 - Pada halaman utama project (`index.ejs`), data aktivitas dirender di frontend memakai fungsi `esc()`, dan pada pengujian sebelumnya judul `<b>tes</b>` tampil sebagai teks. Jadi halaman utama aman, sedangkan halaman uji yang memakai `<%- %>` sengaja dibuat rentan sebagai pembanding.
+
+
+---
+
+## Langkah 4 — SQL Injection
+
+**Cara pengujian:** payload SQL injection dikirim lewat konsol browser ke dua jalur input: parameter `:id` pada URL dan field `judul` pada `POST /api/aktivitas`. Project tidak memiliki fitur pencarian, sehingga uji dilakukan pada jalur input yang ada. Semua query database memakai Sequelize (ORM).
+
+### Hasil Pengujian
+| No | Jalur input | Payload | Hasil | Kesimpulan |
+|---|---|---|---|---|
+| 1 | `GET /api/aktivitas/:id` | `1' OR '1'='1` | 400, "ID tidak valid" | Aman |
+| 2 | `GET /api/aktivitas/:id` | `1; DROP TABLE aktivitas;--` | 400, "ID tidak valid" | Aman |
+| 3 | `POST /api/aktivitas` (judul) | `' OR '1'='1` | 201, tersimpan sebagai teks biasa, data bertambah 1 (3 → 4) | Aman |
+| 4 | `POST /api/aktivitas` (judul) | `x'); DROP TABLE aktivitas;--` | 201, tersimpan sebagai teks biasa, data bertambah 1 (4 → 5), tabel tetap ada | Aman |
+
+### Screenshot
+**1. Payload `' OR '1'='1` di parameter ID**
+![SQL 1] 
+
+**2. Payload `DROP TABLE` di parameter ID**
+![SQL 2]
+
+**3. Payload `' OR '1'='1` di field judul**
+![SQL 3] 
+
+**4. Payload `DROP TABLE` di field judul**
+![SQL 4] 
+
+**5. Tampilan di halaman, kedua payload tampil sebagai teks biasa**
+![SQL 5] 
+
+### Analisis
+- **Parameter `:id`:** nilai diproses oleh fungsi `parseId()` yang hanya menerima bilangan bulat positif. Payload SQL ditolak dengan status 400 sebelum mencapai database.
+- **Field judul:** payload diterima sebagai data biasa dan tersimpan persis seperti yang dikirim. Query tidak berubah struktur: jumlah data hanya bertambah satu dan tabel `aktivitas` tidak terhapus.
+- **Alasan aman:** aplikasi memakai Sequelize, yang mengirim input sebagai parameter (prepared statement), bukan merangkainya ke teks SQL. Input diperlakukan sebagai data, bukan bagian dari perintah SQL.
+- **Catatan:** hasil aman ini bergantung pada penggunaan ORM. Jika suatu saat ditambahkan query mentah (`sequelize.query`) yang menggabungkan input ke string SQL, celah SQL injection bisa muncul. Query mentah harus memakai parameter (`replacements` atau `bind`).
+- **Yang ditemukan di pengujian lain:** payload tersimpan mentah di database, sama seperti temuan sanitasi pada Langkah 2.
