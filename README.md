@@ -246,23 +246,33 @@ Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (s
 
 ### Screenshot
 **Judul aktivitas: payload `<script>`**
-![XSS 1] 
-![XSS 2] 
+![XSS 1] <img width="1260" height="592" alt="Screenshot 2026-12-07 000308" src="https://github.com/user-attachments/assets/a77b234c-475f-424e-ac1f-6c301f37a30e" />
+
+![XSS 2] <img width="1256" height="597" alt="Screenshot 2026-12-07 000332" src="https://github.com/user-attachments/assets/0690428a-6531-48ac-b966-903054c6e717" />
+
 
 **Judul aktivitas: payload `<img onerror>`**
-![XSS 3] 
-![XSS 4] 
+![XSS 3] <img width="625" height="577" alt="Screenshot 2026-12-07 000401" src="https://github.com/user-attachments/assets/31f1f673-f6ba-4020-9995-8b3a2dc7c4a0" />
+
+![XSS 4] <img width="1260" height="662" alt="Screenshot 2026-12-07 000421" src="https://github.com/user-attachments/assets/1a01422f-7209-4a3d-b41d-21ce1397c97c" />
+
 
 **Chat AI**
-![XSS 5] 
-![XSS 6] 
+![XSS 5] <img width="1242" height="615" alt="Screenshot 2026-12-07 000607" src="https://github.com/user-attachments/assets/f0301bb9-0917-4cec-a524-31ed5ff95dd5" />
+
+![XSS 6] <img width="1263" height="603" alt="Screenshot 2026-12-07 000629" src="https://github.com/user-attachments/assets/fd396dc5-8e35-4374-8725-c60fc31ef9af" />
+
 
 **Field produk**
-![XSS 7] 
-![XSS 8] 
+![XSS 7] <img width="1256" height="528" alt="Screenshot 2026-12-07 000741" src="https://github.com/user-attachments/assets/7658987c-1925-404c-a2e8-adbbde8bccd8" />
+
+![XSS 8] <img width="1255" height="918" alt="Screenshot 2026-12-07 000814" src="https://github.com/user-attachments/assets/37813d84-c229-43c2-ad37-23b7ed4e1950" />
+
 
 **Response header (tanpa Content-Security-Policy)**
-![XSS 9] 
+![XSS 9] <img width="1258" height="1077" alt="Screenshot 2026-12-07 001513" src="https://github.com/user-attachments/assets/deb3f986-b0de-428e-8f91-d4f99bf839bd" />
+
+
 
 ### Analisis
 - **Aman di semua titik input yang diuji.** Data aktivitas, produk, dan akun Telegram ditampilkan lewat `innerHTML` setelah melalui fungsi `esc()` yang mengubah `& < > " '` menjadi entitas HTML. Chat AI memakai `textContent` yang tidak pernah menafsirkan HTML.
