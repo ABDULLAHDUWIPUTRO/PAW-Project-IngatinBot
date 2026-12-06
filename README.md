@@ -111,4 +111,38 @@ Buka http://localhost:5173. Tabel dan data awal dibuat otomatis saat server pert
 ### Analisis
 Validasi backend saat ini hanya memeriksa field wajib, format dengan regex, dan angka. Tipe data, panjang teks, dan keberadaan tanggal di kalender belum divalidasi. Akibatnya input tidak valid sampai ke database dan menghasilkan data sampah (status 201) atau error internal (status 500) yang seharusnya berupa penolakan 400 dengan pesan yang jelas.
 
-**Rencana perbaikan:** tambah pengecekan tipe string, batas panjang field (sesuai kolom database), dan validasi tanggal/jam yang benar-benar ada.
+
+
+---
+
+## Langkah 2 — Sanitasi Input
+
+**Cara pengujian:** judul aktivitas dikirim langsung ke `POST /api/aktivitas` lewat konsol browser, lalu nilai yang dikirim (sebelum) dibandingkan dengan nilai yang tersimpan (sesudah).
+
+### Hasil Pengujian
+| No | Skenario | Sebelum (dikirim) | Sesudah (tersimpan) | Hasil |
+|---|---|---|---|---|
+| A | Spasi depan & belakang | `"   Kiki Ramadan   "` | `"Kiki Ramadan"` | Dibersihkan (`trim`) |
+| B | Spasi berlebih di tengah | `"Kiki      Ramadan"` | `"Kiki      Ramadan"` | Tidak dirapikan |
+| C | Simbol HTML | `"<b>tes</b>"` | `"<b>tes</b>"` | Tersimpan mentah |
+| D | Karakter kontrol | `"Tes\tbaris\nbaru"` | `"Tes\tbaris\nbaru"` | Tidak dibersihkan |
+
+### Screenshot
+**A. Spasi depan & belakang**
+![Sanitasi A]
+
+**B. Spasi berlebih di tengah**
+![Sanitasi B]
+
+**C. Simbol HTML**
+![Sanitasi C]
+
+**D. Karakter kontrol**
+![Sanitasi D]
+
+**Tampilan di halaman (UI)** — judul `<b>tes</b>` tampil sebagai teks biasa, bukan dieksekusi sebagai HTML.
+![Sanitasi UI]
+
+### Analisis
+Backend hanya melakukan `trim()` sehingga spasi di awal dan akhir dibersihkan (skenario A). Spasi berlebih di tengah, simbol HTML (`<b>`), dan karakter kontrol (tab, newline) tetap tersimpan apa adanya di database (skenario B, C, D). Di halaman, teks `<b>tes</b>` tampil sebagai teks biasa karena frontend meng-escape output dengan fungsi `esc()`, sehingga tampilan aman. Namun data mentah di database tetap berisiko jika suatu saat dirender tanpa escape (misalnya lewat `<%- %>`).
+
