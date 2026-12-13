@@ -177,4 +177,18 @@ describe('Unit: services/gemini.service', () => {
     generateContent.mockRejectedValue(err500);
     await expect(svc.tanyaGemini('Tes 500')).rejects.toMatchObject({ httpStatus: 502 });
   });
+
+  
+  it('tanyaGemini mencatat penggunaan token jika provider menyediakannya', async () => {
+    const { svc, generateContent } = loadService();
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    generateContent.mockResolvedValueOnce({
+      text: 'Jawaban',
+      modelVersion: 'gemini-test',
+      usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 30, totalTokenCount: 150 }
+    });
+    await svc.tanyaGemini('Cek token');
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('input=120 output=30'));
+    log.mockRestore();
+  });
 });

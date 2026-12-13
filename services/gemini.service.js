@@ -103,6 +103,13 @@ async function tanyaGemini(pesan) {
 
   if (!response) throw petakanError(errTerakhir);
 
+  
+  // Catat penggunaan token (jika disediakan provider) untuk evaluasi biaya dan performa
+  const token = response.usageMetadata;
+  if (token) {
+    console.log(`[Gemini] model=${response.modelVersion || 'n/a'} token input=${token.promptTokenCount} output=${token.candidatesTokenCount} thoughts=${token.thoughtsTokenCount ?? 0} total=${token.totalTokenCount}`);
+  }
+
   const reply = (response.text ? response.text : '').trim();
   if (!reply) {
     throw buatError(502, 'AI tidak memberikan jawaban. Coba ajukan pertanyaan dengan kalimat lain.', 'Response Gemini kosong');
