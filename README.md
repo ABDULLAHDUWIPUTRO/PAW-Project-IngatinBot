@@ -446,3 +446,25 @@ Kuota Gemini tidak dapat dihabiskan secara sengaja, sehingga skenario ini **disi
 - Pada pengukuran sebelumnya dengan pertanyaan yang sama, token input adalah 802. Setelah dua aktivitas uji dihapus, turun menjadi 711. Ini menunjukkan bahwa seluruh daftar aktivitas dikirim ke AI sehingga biaya per pertanyaan naik seiring data bertambah.
 - Model ini tidak menggunakan token berpikir (thoughts = 0), sehingga total sama dengan input ditambah output.
 - **Perbaikan:** batasi konteks yang dikirim (misalnya hanya aktivitas yang akan datang atau dibatasi jumlahnya) agar token input tidak tumbuh tanpa batas.
+
+
+## 6. Analisis Kualitas
+
+| No | Temuan | Kemungkinan penyebab | Usulan perbaikan |
+|---|---|---|---|
+| 1 | Pertanyaan ambigu "Mana yang paling bagus?" dijawab dengan tafsiran ("Cocok untuk...", "harga terjangkau") yang bukan data database (skor 2) | System instruction melarang mengarang, tetapi tidak mengarahkan AI meminta klarifikasi atau menolak menilai secara subjektif | Tambahkan aturan: untuk pertanyaan yang membandingkan atau meminta pendapat tanpa kriteria, tanyakan kebutuhan pengguna |
+| 2 | Paket tanpa deskripsi dijawab tanpa menyatakan bahwa deskripsinya belum tersedia | Data konteks hanya memuat teks deskripsi yang kosong | Beri penanda eksplisit seperti "(belum ada deskripsi)" pada data konteks |
+| 3 | Format dan gaya jawaban bervariasi pada prompt yang sama (sapaan "Halo!", pola daftar, kalimat penutup) | Suhu 0.3 lebih dari nol dan tidak ada templat format jawaban | Tetapkan templat format, larang sapaan di tengah percakapan, turunkan suhu |
+| 4 | Token input besar (711 sampai 802) untuk pertanyaan pendek dan bertambah seiring data | Seluruh daftar produk dan aktivitas dikirim ke AI di setiap pertanyaan | Batasi konteks (misalnya aktivitas yang akan datang saja atau dibatasi jumlahnya) |
+| 5 | Endpoint `/api/chat` tidak memiliki pembatasan jumlah request | Belum ada rate limiting | Tambahkan rate limit (misalnya `express-rate-limit`) agar kuota tidak mudah habis |
+| 6 | Pesan error 429 menggabungkan "sibuk" dan "kuota habis", dan 429 tidak di-retry | Pemetaan error menggunakan satu pesan untuk satu status | Bedakan pesan untuk batas laju dan kuota habis |
+| 7 | Lonjakan waktu respons 3 sampai 4 kali median pada dua dari lima percobaan | Dugaan: variasi beban layanan eksternal (tidak dapat dibuktikan dari data ini) | Ukur dengan sampel lebih banyak, dan pertimbangkan batas waktu di sisi server |
+| 8 | Filter backend hanya mengenali pola kata tertentu | Pencocokan regex bersifat terbatas | Pertahankan sebagai lapisan pertama, tetapi andalkan guardrail prompt sebagai lapisan kedua dan uji dengan lebih banyak variasi serangan |
+
+**Catatan:** perbaikan di atas **belum diterapkan** pada kode. Bagian ini hanya analisis dan usulan.
+
+## 7. Kesimpulan
+
+Integrasi AI pada IngatinBot efektif untuk menjawab pertanyaan berbasis data: pada pengujian ini jawaban untuk input normal akurat terhadap database dan tidak ada informasi yang dikarang. Guardrail dua lapis (filter regex di backend dan instruksi sistem pada AI) menolak seluruh lima input di luar konteks yang diuji, termasuk satu percobaan melepas batasan yang tidak terkena filter regex, meskipun setiap input hanya diuji sekali sehingga hasilnya belum menjadi jaminan. Penanganan error aman: aplikasi tidak crash, pesan ke pengguna informatif, dan detail teknis hanya tercatat di log server. Skenario kuota habis hanya disimulasikan, bukan dialami langsung.
+
+Kelemahan yang ditemukan adalah penanganan pertanyaan ambigu (skor 2 pada satu pengujian), variasi format jawaban, penggunaan token input yang besar dan terus bertambah karena seluruh data dikirim di setiap pertanyaan, serta tidak adanya pembatasan jumlah request pada endpoint chat. Waktu respons median sekitar 0,8 detik cukup baik untuk chat, tetapi ada lonjakan 3 sampai 4 detik. Delapan usulan perbaikan terdapat pada bagian 6.
