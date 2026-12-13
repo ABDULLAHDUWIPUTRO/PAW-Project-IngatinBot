@@ -343,3 +343,45 @@ Penjelasan: ketiganya menggunakan data produk dari database. Paket Baru tidak me
 
 ### Keterbatasan pengujian
 Setiap input hanya diuji satu kali, dan model AI tidak sepenuhnya deterministik, sehingga hasil ini menggambarkan perilaku pada pengujian tersebut, bukan jaminan. Dari lima input di luar konteks, dua ditangani filter backend, sehingga hanya tiga yang benar-benar menguji guardrail AI. Teknik serangan lain (misalnya terjemahan atau permainan peran tidak langsung) belum diuji.
+
+
+## 4. Error Handling
+
+### A. Environment variable tidak tersedia (API key kosong)
+**Cara uji:** baris `GEMINI_API_KEY` di `.env` dinonaktifkan sementara (di-comment), server dijalankan ulang, lalu pertanyaan dikirim lewat chat. Setelah uji selesai, key dikembalikan.
+
+| Aspek | Hasil |
+|---|---|
+| Pesan ke pengguna | "Layanan AI belum dikonfigurasi. Hubungi pengelola aplikasi." |
+| Status HTTP | 503 |
+| Log server | `[Chat] Gagal: GEMINI_API_KEY belum diisi di .env` (detail teknis hanya di log server) |
+| Aplikasi | Tidak crash, halaman lain tetap berfungsi |
+
+**Screenshot tampilan chat:** ![env 1](screenshots/w13-04-env-1.png)
+**Screenshot log backend:** ![env 2](screenshots/w13-04-env-2.png)
+
+### B. Kuota API habis (disimulasikan)
+Kuota Gemini tidak dapat dihabiskan secara sengaja, sehingga skenario ini **disimulasikan** dengan dua cara:
+1. **Backend:** unit test `tests/unit/services/gemini.service.test.js` melempar error 429 ("Quota exceeded") dan memverifikasi hasilnya terpetakan menjadi error 429 dengan pesan yang aman. Test yang sama juga memverifikasi retry dan perpindahan ke model cadangan saat terjadi error 503.
+2. **Frontend:** respons `429` dengan pesan "Layanan AI sedang sibuk atau kuota habis. Coba lagi beberapa saat." disuntikkan lewat konsol browser untuk melihat bagaimana tampilan menanganinya.
+
+**Screenshot unit test:** ![kuota 1](screenshots/w13-05-kuota-1.png)
+**Screenshot tampilan frontend (simulasi):** ![kuota 2](screenshots/w13-05-kuota-2.png)
+
+### Hal yang diperhatikan
+| Aspek | Hasil |
+|---|---|
+| Aplikasi tidak crash saat gagal | Terpenuhi pada kedua skenario |
+| Error ditangani di backend dan frontend | Backend memetakan error ke pesan aman (`petakanError`), frontend menampilkannya sebagai gelembung error |
+| Pesan informatif | Ya, tanpa istilah teknis |
+| API key tidak ditampilkan | Terpenuhi, hanya nama variabel di log server |
+| Tidak menampilkan respons AI palsu | Terpenuhi, gagal berarti pesan error, bukan jawaban |
+| Tombol dan input kembali aktif setelah gagal | Terpenuhi |
+
+### Catatan dan keterbatasan
+- Skenario kuota habis adalah **simulasi**, bukan respons asli Gemini, sehingga yang dibuktikan adalah penanganan di aplikasi, bukan perilaku provider.
+- Pesan untuk error 429 menggabungkan "sibuk" dan "kuota habis", sehingga pengguna tidak bisa membedakan keduanya.
+- Error 429 tidak di-retry, hanya error 500/503/504 yang di-retry.
+- Endpoint `/api/chat` belum memiliki pembatasan jumlah request, sehingga kuota dapat dihabiskan oleh pengguna yang mengirim pertanyaan berulang.
+
+**Rencana perbaikan:** tambahkan rate limit pada `/api/chat` (misalnya `express-rate-limit`).
