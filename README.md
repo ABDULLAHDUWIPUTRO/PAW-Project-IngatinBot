@@ -385,3 +385,64 @@ Kuota Gemini tidak dapat dihabiskan secara sengaja, sehingga skenario ini **disi
 - Endpoint `/api/chat` belum memiliki pembatasan jumlah request, sehingga kuota dapat dihabiskan oleh pengguna yang mengirim pertanyaan berulang.
 
 **Rencana perbaikan:** tambahkan rate limit pada `/api/chat` (misalnya `express-rate-limit`).
+
+
+## 5. Evaluasi Performa
+
+### A. Latency
+**Cara ukur:** prompt `Apa saja produk yang tersedia?` dikirim lima kali berturut-turut ke `POST /api/chat` dari konsol browser. Waktu diukur dengan `performance.now()` (browser) dan dibandingkan dengan log server. Waktu mencakup kueri database, pemanggilan Gemini, dan jaringan lokal.
+
+| Percobaan | Browser (ms) | Server (ms) | Status |
+|---|---|---|---|
+| 1 | 2568 | 2564 | 200 |
+| 2 | 532 | 529 | 200 |
+| 3 | 3352 | 3349 | 200 |
+| 4 | 816 | 813 | 200 |
+| 5 | 823 | 820 | 200 |
+| **Median** | **823** | **820** | |
+| Minimum / maksimum | 532 / 3352 | 529 / 3349 | |
+
+**Screenshot browser:** ![latency 1](screenshots/w13-06-latency-1.png)
+**Screenshot server:** ![latency 2](screenshots/w13-06-latency-2.png)
+
+**Analisis:**
+- Median sekitar 0,8 detik. Dua percobaan (#1 dan #3) jauh lebih lambat (2,6 dan 3,4 detik).
+- Selisih waktu browser dan server hanya 3 sampai 4 ms, sehingga hampir seluruh waktu dihabiskan di sisi server dan pemanggilan Gemini, bukan di jaringan.
+- Lonjakan tidak berkorelasi dengan jumlah token output (percobaan #3 menghasilkan 114 token dengan 3349 ms, percobaan #2 menghasilkan 96 token dengan 529 ms). Dugaan penyebab: variasi beban layanan eksternal, bukan panjang jawaban. Dugaan ini tidak dapat dibuktikan dari data ini.
+- Pengukuran awal sebelumnya (kondisi data lebih banyak) menghasilkan median 835 ms dengan rentang 624 sampai 940 ms tanpa lonjakan, sehingga variasi antarpengukuran cukup besar dan lima sampel tidak cukup untuk menyimpulkan performa pasti.
+- **Kelayakan:** untuk fitur chat, waktu respons median di bawah satu detik terasa wajar, dan aplikasi menampilkan indikator "AI sedang memproses pertanyaan..." serta batas waktu 60 detik di frontend. Lonjakan 3 sampai 4 detik masih dapat diterima. Soal tidak menetapkan ambang lulus atau gagal, sehingga penilaian ini adalah pendapat penulis.
+
+### B. Konsistensi prompt
+**Cara uji:** prompt yang sama (`Apa saja produk yang tersedia?`) dikirim lima kali, lalu kelima respons dibandingkan. Respons diambil dari lima pemanggilan pada pengukuran latency pertama.
+
+| Aspek | Hasil di 5 respons |
+|---|---|
+| Tiga paket disebut | Konsisten (5/5) |
+| Harga Rp15.000, Rp25.000, Rp10.000 | Konsisten (5/5) |
+| Kategori | Konsisten (5/5) |
+| Deskripsi Paket Baru (tidak ada di database) | Tidak dikarang (5/5) |
+| Kalimat pembuka | Bervariasi: "Berikut adalah..." (2) dan "Halo!..." (3) |
+| Format baris | Tiga pola berbeda |
+| Pertanyaan penutup | Hanya ada di 1 respons |
+
+**Screenshot:** ![konsisten](screenshots/w13-07-konsisten-1.png)
+
+**Analisis:** isi faktual konsisten (tidak ada paket, harga, atau kategori yang berubah dan tidak ada informasi dikarang), tetapi struktur dan gaya tidak konsisten. **Kemungkinan penyebab:** suhu (temperature) 0.3 lebih besar dari nol sehingga pilihan kata bervariasi, dan system instruction tidak menetapkan templat format jawaban. **Perbaikan:** tambahkan templat format di system instruction, larang sapaan "Halo!" di tengah percakapan, dan turunkan suhu. Suhu 0 mengurangi variasi tetapi tidak menjamin hasil identik.
+
+### C. Penggunaan token
+**Provider:** Google Gemini, model `gemini-3.5-flash-lite`. Data diambil dari `usageMetadata` pada respons API, dicatat di log server oleh `services/gemini.service.js`.
+
+| Percobaan | Token input | Token output | Thoughts | Total |
+|---|---|---|---|---|
+| 1 | 711 | 113 | 0 | 824 |
+| 2 | 711 | 96 | 0 | 807 |
+| 3 | 711 | 114 | 0 | 825 |
+| 4 | 711 | 115 | 0 | 826 |
+| 5 | 711 | 112 | 0 | 823 |
+| **Jumlah** | 3.555 | 550 | 0 | **4.105** |
+
+**Analisis:**
+- Sekitar 86% token adalah token input, padahal pertanyaan pengguna hanya beberapa kata. Sebagian besar input adalah system instruction dan konteks database yang dikirim ulang di setiap pertanyaan.
+- Pada pengukuran sebelumnya dengan pertanyaan yang sama, token input adalah 802. Setelah dua aktivitas uji dihapus, turun menjadi 711. Ini menunjukkan bahwa seluruh daftar aktivitas dikirim ke AI sehingga biaya per pertanyaan naik seiring data bertambah.
+- Model ini tidak menggunakan token berpikir (thoughts = 0), sehingga total sama dengan input ditambah output.
+- **Perbaikan:** batasi konteks yang dikirim (misalnya hanya aktivitas yang akan datang atau dibatasi jumlahnya) agar token input tidak tumbuh tanpa batas.
